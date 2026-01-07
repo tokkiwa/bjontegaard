@@ -65,7 +65,20 @@ export function cubicSpline(x, y) {
     d[j] = (c[j + 1] - c[j]) / (3 * h[j]);
   }
   
-  return (xVal) => {
+  // 係数を保存 f(x) = d[i](x-xi)^3 + c[i](x-xi)^2 + b[i](x-xi) + y[i]
+  const coefficients = [];
+  for (let i = 0; i < n; i++) {
+    coefficients.push({
+      interval: [x[i], x[i + 1]],
+      a: d[i],
+      b: c[i],
+      c: b[i],
+      d: y[i],
+      basePoint: x[i]
+    });
+  }
+  
+  const interpolate = (xVal) => {
     if (xVal < x[0]) return y[0];
     if (xVal > x[n]) return y[n];
     
@@ -75,6 +88,9 @@ export function cubicSpline(x, y) {
     const dx = xVal - x[i];
     return y[i] + b[i] * dx + c[i] * dx * dx + d[i] * dx * dx * dx;
   };
+  
+  interpolate.coefficients = coefficients;
+  return interpolate;
 }
 
 /**
@@ -106,7 +122,30 @@ export function pchip(x, y) {
     }
   }
   
-  return (xVal) => {
+  // 各区間の係数を計算（エルミート形式を標準形式に変換）
+  const coefficients = [];
+  for (let i = 0; i < n; i++) {
+    const xi = x[i];
+    const hi = h[i];
+    const yi = y[i];
+    const yi1 = y[i + 1];
+    const mi = m[i];
+    const mi1 = m[i + 1];
+    
+    // エルミート形式から標準形式 f(x) = a(x-xi)^3 + b(x-xi)^2 + c(x-xi) + d に変換
+    const a = (2 * (yi - yi1) / hi + mi + mi1) / (hi * hi);
+    const b = (3 * (yi1 - yi) / hi - 2 * mi - mi1) / hi;
+    const c = mi;
+    const d = yi;
+    
+    coefficients.push({ 
+      interval: [xi, x[i + 1]], 
+      a, b, c, d,
+      basePoint: xi
+    });
+  }
+  
+  const interpolate = (xVal) => {
     if (xVal < x[0]) return y[0];
     if (xVal > x[n]) return y[n];
     
@@ -124,6 +163,9 @@ export function pchip(x, y) {
     
     return h00 * y[i] + h10 * h[i] * m[i] + h01 * y[i + 1] + h11 * h[i] * m[i + 1];
   };
+  
+  interpolate.coefficients = coefficients;
+  return interpolate;
 }
 
 /**
@@ -164,15 +206,26 @@ export function akima(x, y) {
   const c = new Array(n - 1);
   const d = new Array(n - 1);
   
+  const coefficients = [];
   for (let i = 0; i < n - 1; i++) {
     h[i] = x[i + 1] - x[i];
     const dy = y[i + 1] - y[i];
     b[i] = t[i];
     c[i] = (3 * dy / h[i] - 2 * t[i] - t[i + 1]) / h[i];
     d[i] = (t[i] + t[i + 1] - 2 * dy / h[i]) / (h[i] * h[i]);
+    
+    // 係数を保存 f(x) = d[i](x-xi)^3 + c[i](x-xi)^2 + b[i](x-xi) + y[i]
+    coefficients.push({
+      interval: [x[i], x[i + 1]],
+      a: d[i],
+      b: c[i],
+      c: b[i],
+      d: y[i],
+      basePoint: x[i]
+    });
   }
   
-  return (xVal) => {
+  const interpolate = (xVal) => {
     if (xVal < x[0]) return y[0];
     if (xVal > x[n - 1]) return y[n - 1];
     
@@ -182,6 +235,9 @@ export function akima(x, y) {
     const dx = xVal - x[i];
     return y[i] + b[i] * dx + c[i] * dx * dx + d[i] * dx * dx * dx;
   };
+  
+  interpolate.coefficients = coefficients;
+  return interpolate;
 }
 
 /**

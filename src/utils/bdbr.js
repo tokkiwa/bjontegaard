@@ -108,6 +108,10 @@ export function calculateBDBR(anchorData, testData, method = 'pchip') {
   const anchorInterp = interpolate(anchorXSorted, anchorYSorted, method);
   const testInterp = interpolate(testXSorted, testYSorted, method);
   
+  // 係数情報を取得
+  const anchorCoefficients = anchorInterp.coefficients || [];
+  const testCoefficients = testInterp.coefficients || [];
+  
   // 重複範囲を特定
   const overlap = getOverlapRange(anchorXSorted, testXSorted);
   
@@ -158,6 +162,10 @@ export function calculateBDBR(anchorData, testData, method = 'pchip') {
         x: testXSorted,
         y: testYSorted,
         yOriginal: testXSorted.map((_, i) => Math.pow(10, testYSorted[i]))
+      },
+      polynomials: {
+        anchor: anchorCoefficients,
+        test: testCoefficients
       },
       integration: {
         anchor: intAnchorResult,
