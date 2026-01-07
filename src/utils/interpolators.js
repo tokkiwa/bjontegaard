@@ -131,39 +131,40 @@ export function pchip(x, y) {
  * 局所的な変動に対してロバストな補完方法
  */
 export function akima(x, y) {
-  const n = x.length - 1;
+  const n = x.length;
   
-  // 傾きを計算
+  // 傾きを計算（中央の傾き）
   const m = new Array(n + 3);
-  for (let i = 0; i < n; i++) {
-    m[i + 1] = (y[i + 1] - y[i]) / (x[i + 1] - x[i]);
+  for (let i = 0; i < n - 1; i++) {
+    m[i + 2] = (y[i + 1] - y[i]) / (x[i + 1] - x[i]);
   }
   
   // 両端の傾きを外挿
+  m[1] = 2 * m[2] - m[3];
   m[0] = 2 * m[1] - m[2];
   m[n + 1] = 2 * m[n] - m[n - 1];
   m[n + 2] = 2 * m[n + 1] - m[n];
   
   // Akimaの重み付け平均で導関数を計算
-  const t = new Array(n + 1);
-  for (let i = 0; i <= n; i++) {
-    const w1 = Math.abs(m[i + 2] - m[i + 1]);
-    const w2 = Math.abs(m[i] - m[i - 1]);
+  const t = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const w1 = Math.abs(m[i + 3] - m[i + 2]);
+    const w2 = Math.abs(m[i + 1] - m[i]);
     
     if (w1 + w2 === 0) {
-      t[i] = (m[i] + m[i + 1]) / 2;
+      t[i] = (m[i + 1] + m[i + 2]) / 2;
     } else {
-      t[i] = (w1 * m[i] + w2 * m[i + 1]) / (w1 + w2);
+      t[i] = (w1 * m[i + 1] + w2 * m[i + 2]) / (w1 + w2);
     }
   }
   
   // エルミート補完の係数を計算
-  const h = new Array(n);
-  const b = new Array(n);
-  const c = new Array(n);
-  const d = new Array(n);
+  const h = new Array(n - 1);
+  const b = new Array(n - 1);
+  const c = new Array(n - 1);
+  const d = new Array(n - 1);
   
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < n - 1; i++) {
     h[i] = x[i + 1] - x[i];
     const dy = y[i + 1] - y[i];
     b[i] = t[i];
@@ -173,10 +174,10 @@ export function akima(x, y) {
   
   return (xVal) => {
     if (xVal < x[0]) return y[0];
-    if (xVal > x[n]) return y[n];
+    if (xVal > x[n - 1]) return y[n - 1];
     
     let i = 0;
-    while (i < n && xVal > x[i + 1]) i++;
+    while (i < n - 1 && xVal > x[i + 1]) i++;
     
     const dx = xVal - x[i];
     return y[i] + b[i] * dx + c[i] * dx * dx + d[i] * dx * dx * dx;
