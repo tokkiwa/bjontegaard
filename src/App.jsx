@@ -2,6 +2,7 @@ import { useState } from 'react';
 import InputForm from './components/InputForm';
 import ResultDisplay from './components/ResultDisplay';
 import RDCurveChart from './components/RDCurveChart';
+import CalculationDetails from './components/CalculationDetails';
 import { parseData, calculateBDBR } from './utils/bdbr';
 
 const DEFAULT_ANCHOR = `500, 30.5
@@ -72,6 +73,7 @@ function App() {
           <div className="space-y-6">
             <ResultDisplay result={result} />
             <RDCurveChart result={result} />
+            <CalculationDetails result={result} />
           </div>
         )}
 
